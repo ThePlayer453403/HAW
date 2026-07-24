@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 
 public final class HawDataManager {
+    private static final String DEFAULT_WORLD = "minecraft:overworld";
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Type HOMES_TYPE = new TypeToken<Map<String, Map<String, TeleportPoint>>>() { }.getType();
     private static final Type WARPS_TYPE = new TypeToken<Map<String, TeleportPoint>>() { }.getType();
@@ -121,12 +122,38 @@ public final class HawDataManager {
         Config loadedConfig = read("config.json", Config.class);
         homes = loadedHomes == null ? new LinkedHashMap<String, Map<String, TeleportPoint>>() : loadedHomes;
         warps = loadedWarps == null ? new LinkedHashMap<String, TeleportPoint>() : loadedWarps;
+        normalizeHomePoints(homes);
+        normalizePoints(warps);
         warpManagers = loadedPermissions == null ? new LinkedHashSet<String>() : loadedPermissions;
         config = loadedConfig == null ? new Config() : loadedConfig;
         saveHomes();
         saveWarps();
         savePermissions();
         saveConfig();
+    }
+
+    private static void normalizeHomePoints(Map<String, Map<String, TeleportPoint>> pointGroups) {
+        for (Map<String, TeleportPoint> points : pointGroups.values()) {
+            normalizePoints(points);
+        }
+    }
+
+    private static void normalizePoints(Map<String, TeleportPoint> points) {
+        for (Map.Entry<String, TeleportPoint> entry : points.entrySet()) {
+            TeleportPoint point = entry.getValue();
+            if (point == null) {
+                continue;
+            }
+            if (point.name == null || point.name.isEmpty()) {
+                point.name = entry.getKey();
+            }
+            if (point.world == null || point.world.isEmpty()) {
+                point.world = DEFAULT_WORLD;
+            }
+            if (point.note == null) {
+                point.note = "";
+            }
+        }
     }
 
     private static synchronized void savePermissions() {

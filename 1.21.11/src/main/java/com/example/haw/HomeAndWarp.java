@@ -3,6 +3,8 @@ package com.example.haw;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -24,6 +26,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 import static net.minecraft.server.command.CommandManager.argument;
 import static net.minecraft.server.command.CommandManager.literal;
@@ -48,26 +51,26 @@ public class HomeAndWarp implements ModInitializer {
                 .then(literal("create").then(argument("name", StringArgumentType.word())
                         .executes(ctx -> createHome(ctx, ""))
                         .then(argument("note", StringArgumentType.greedyString()).executes(ctx -> createHome(ctx, StringArgumentType.getString(ctx, "note"))))))
-                .then(literal("tp").then(argument("name", StringArgumentType.word()).executes(ctx -> tpHome(ctx))))
-                .then(literal("delete").then(argument("name", StringArgumentType.word()).executes(ctx -> deleteHome(ctx))))
+                .then(literal("tp").then(argument("name", StringArgumentType.word()).suggests(HomeAndWarp::suggestHomeNames).executes(ctx -> tpHome(ctx))))
+                .then(literal("delete").then(argument("name", StringArgumentType.word()).suggests(HomeAndWarp::suggestHomeNames).executes(ctx -> deleteHome(ctx))))
                 .then(literal("confirm").executes(ctx -> confirmHome(ctx)))
                 .then(literal("list").executes(ctx -> listHome(ctx, 1)).then(argument("page", IntegerArgumentType.integer(1)).executes(ctx -> listHome(ctx, IntegerArgumentType.getInteger(ctx, "page")))))
-                .then(literal("rename").then(argument("old", StringArgumentType.word()).then(argument("name", StringArgumentType.word()).executes(ctx -> renameHome(ctx)))))
-                .then(literal("renote").then(argument("name", StringArgumentType.word()).then(argument("note", StringArgumentType.greedyString()).executes(ctx -> renoteHome(ctx)))))
-                .then(literal("look").then(argument("name", StringArgumentType.word()).executes(ctx -> lookHome(ctx))))
+                .then(literal("rename").then(argument("old", StringArgumentType.word()).suggests(HomeAndWarp::suggestHomeNames).then(argument("name", StringArgumentType.word()).executes(ctx -> renameHome(ctx)))))
+                .then(literal("renote").then(argument("name", StringArgumentType.word()).suggests(HomeAndWarp::suggestHomeNames).then(argument("note", StringArgumentType.greedyString()).executes(ctx -> renoteHome(ctx)))))
+                .then(literal("look").then(argument("name", StringArgumentType.word()).suggests(HomeAndWarp::suggestHomeNames).executes(ctx -> lookHome(ctx))))
                 .then(literal("found").then(argument("text", StringArgumentType.greedyString()).executes(ctx -> foundHome(ctx)))));
 
         dispatcher.register(literal("warp")
                 .then(literal("create").then(argument("name", StringArgumentType.word())
                         .executes(ctx -> createWarp(ctx, ""))
                         .then(argument("note", StringArgumentType.greedyString()).executes(ctx -> createWarp(ctx, StringArgumentType.getString(ctx, "note"))))))
-                .then(literal("tp").then(argument("name", StringArgumentType.word()).executes(ctx -> tpWarp(ctx))))
-                .then(literal("delete").then(argument("name", StringArgumentType.word()).executes(ctx -> deleteWarp(ctx))))
+                .then(literal("tp").then(argument("name", StringArgumentType.word()).suggests(HomeAndWarp::suggestWarpNames).executes(ctx -> tpWarp(ctx))))
+                .then(literal("delete").then(argument("name", StringArgumentType.word()).suggests(HomeAndWarp::suggestWarpNames).executes(ctx -> deleteWarp(ctx))))
                 .then(literal("confirm").executes(ctx -> confirmWarp(ctx)))
                 .then(literal("list").executes(ctx -> listWarp(ctx, 1)).then(argument("page", IntegerArgumentType.integer(1)).executes(ctx -> listWarp(ctx, IntegerArgumentType.getInteger(ctx, "page")))))
-                .then(literal("rename").then(argument("old", StringArgumentType.word()).then(argument("name", StringArgumentType.word()).executes(ctx -> renameWarp(ctx)))))
-                .then(literal("renote").then(argument("name", StringArgumentType.word()).then(argument("note", StringArgumentType.greedyString()).executes(ctx -> renoteWarp(ctx)))))
-                .then(literal("look").then(argument("name", StringArgumentType.word()).executes(ctx -> lookWarp(ctx))))
+                .then(literal("rename").then(argument("old", StringArgumentType.word()).suggests(HomeAndWarp::suggestWarpNames).then(argument("name", StringArgumentType.word()).executes(ctx -> renameWarp(ctx)))))
+                .then(literal("renote").then(argument("name", StringArgumentType.word()).suggests(HomeAndWarp::suggestWarpNames).then(argument("note", StringArgumentType.greedyString()).executes(ctx -> renoteWarp(ctx)))))
+                .then(literal("look").then(argument("name", StringArgumentType.word()).suggests(HomeAndWarp::suggestWarpNames).executes(ctx -> lookWarp(ctx))))
                 .then(literal("found").then(argument("text", StringArgumentType.greedyString()).executes(ctx -> foundWarp(ctx)))));
 
         dispatcher.register(literal("haw")
@@ -387,6 +390,24 @@ public class HomeAndWarp implements ModInitializer {
         return false;
     }
 
+    private static CompletableFuture<Suggestions> suggestHomeNames(CommandContext<ServerCommandSource> ctx, SuggestionsBuilder builder) throws CommandSyntaxException {
+        return suggestNames(HawDataManager.homes(ctx.getSource().getPlayer().getUuid().toString()), builder);
+    }
+
+    private static CompletableFuture<Suggestions> suggestWarpNames(CommandContext<ServerCommandSource> ctx, SuggestionsBuilder builder) {
+        return suggestNames(HawDataManager.warps(), builder);
+    }
+
+    private static CompletableFuture<Suggestions> suggestNames(Map<String, TeleportPoint> points, SuggestionsBuilder builder) {
+        String remaining = builder.getRemainingLowerCase();
+        for (String name : points.keySet()) {
+            if (name != null && name.toLowerCase(Locale.ROOT).startsWith(remaining)) {
+                builder.suggest(name);
+            }
+        }
+        return builder.buildFuture();
+    }
+
     private static String playerName(ServerPlayerEntity player) {
         try {
             Object profile = player.getGameProfile();
@@ -403,9 +424,10 @@ public class HomeAndWarp implements ModInitializer {
     }
 
     private static int teleport(CommandContext<ServerCommandSource> ctx, ServerPlayerEntity player, TeleportPoint point, String messageKey) {
-        ServerWorld world = HawDataManager.findWorld(ctx.getSource().getWorld().getServer(), point.world);
+        String worldId = point.world == null || point.world.isEmpty() ? "minecraft:overworld" : point.world;
+        ServerWorld world = HawDataManager.findWorld(ctx.getSource().getWorld().getServer(), worldId);
         if (world == null) {
-            send(player, tr("haw.world.missing", point.world));
+            send(player, tr("haw.world.missing", worldId));
             return 0;
         }
         player.teleport(world, point.x, point.y, point.z, Collections.<PositionFlag>emptySet(), point.yaw, point.pitch, true);

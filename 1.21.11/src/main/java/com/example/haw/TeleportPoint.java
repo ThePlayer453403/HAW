@@ -1,17 +1,21 @@
 package com.example.haw;
 
+import com.google.gson.annotations.SerializedName;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 
 public final class TeleportPoint {
     public String name;
+    @SerializedName(value = "note", alternate = {"comment"})
     public String note;
+    @SerializedName(value = "world", alternate = {"dimensionId"})
     public String world;
     public double x;
     public double y;
     public double z;
     public float yaw;
     public float pitch;
+    @SerializedName(value = "createdAt", alternate = {"timestamp"})
     public long createdAt;
     public String owner;
 
