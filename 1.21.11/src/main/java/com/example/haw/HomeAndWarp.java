@@ -1,5 +1,6 @@
 package com.example.haw;
 
+import com.example.haw.client.DataRequestC2SPayload;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -9,6 +10,9 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -43,6 +47,20 @@ public class HomeAndWarp implements ModInitializer {
             public void register(CommandDispatcher<ServerCommandSource> dispatcher, net.minecraft.command.CommandRegistryAccess registryAccess, net.minecraft.server.command.CommandManager.RegistrationEnvironment environment) {
                 registerCommands(dispatcher);
             }
+        });
+
+        PayloadTypeRegistry.playC2S().register(DataRequestC2SPayload.ID, DataRequestC2SPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(DataSendS2CPayload.ID, DataSendS2CPayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(DataRequestC2SPayload.ID, (payload, context) -> {
+            DataSendS2CPayload response;
+            if (payload.type().contains("warp")) {
+                response = new DataSendS2CPayload(payload.type(), HawDataManager.warps());
+            } else if (payload.type().contains("home")) {
+                response = new DataSendS2CPayload(payload.type(), HawDataManager.homes(context.player().getUuid().toString()));
+            } else {
+                return;
+            }
+            ServerPlayNetworking.send(context.player(), response);
         });
     }
 
@@ -94,6 +112,7 @@ public class HomeAndWarp implements ModInitializer {
             return 0;
         }
         homes.put(name, new TeleportPoint(name, note, player, playerId, ctx.getSource().getWorld()));
+        updateHome(player);
         HawDataManager.saveHomes();
         send(player, tr("haw.home.created", name));
         return 1;
@@ -129,6 +148,7 @@ public class HomeAndWarp implements ModInitializer {
             return 0;
         }
         HawDataManager.homes(player.getUuid().toString()).remove(pendingHomeDelete);
+        updateHome(player);
         HawDataManager.saveHomes();
         send(player, tr("haw.home.deleted", pendingHomeDelete));
         pendingHomeDelete = null;
@@ -155,6 +175,7 @@ public class HomeAndWarp implements ModInitializer {
         }
         point.name = name;
         homes.put(name, point);
+        updateHome(player);
         HawDataManager.saveHomes();
         send(player, tr("haw.renamed", old, name));
         return 1;
@@ -168,6 +189,7 @@ public class HomeAndWarp implements ModInitializer {
             return 0;
         }
         point.note = StringArgumentType.getString(ctx, "note");
+        updateHome(player);
         HawDataManager.saveHomes();
         send(player, tr("haw.renoted", point.name));
         return 1;
@@ -203,6 +225,7 @@ public class HomeAndWarp implements ModInitializer {
             return 0;
         }
         warps.put(name, new TeleportPoint(name, note, player, player.getUuid().toString(), ctx.getSource().getWorld()));
+        updateWarp(ctx.getSource().getServer());
         HawDataManager.saveWarps();
         send(player, tr("haw.warp.created", name));
         return 1;
@@ -245,6 +268,7 @@ public class HomeAndWarp implements ModInitializer {
             return 0;
         }
         HawDataManager.warps().remove(pendingWarpDelete);
+        updateWarp(ctx.getSource().getServer());
         HawDataManager.saveWarps();
         send(player, tr("haw.warp.deleted", pendingWarpDelete));
         pendingWarpDelete = null;
@@ -270,6 +294,7 @@ public class HomeAndWarp implements ModInitializer {
         }
         point.name = name;
         HawDataManager.warps().put(name, point);
+        updateWarp(ctx.getSource().getServer());
         HawDataManager.saveWarps();
         send(player, tr("haw.renamed", old, name));
         return 1;
@@ -287,6 +312,7 @@ public class HomeAndWarp implements ModInitializer {
             return 0;
         }
         point.note = StringArgumentType.getString(ctx, "note");
+        updateWarp(ctx.getSource().getServer());
         HawDataManager.saveWarps();
         send(player, tr("haw.renoted", point.name));
         return 1;
@@ -515,5 +541,17 @@ public class HomeAndWarp implements ModInitializer {
 
     private static MutableText tr(String key, Object... args) {
         return Text.translatable(key, args);
+    }
+
+    private static void updateHome(ServerPlayerEntity player) {
+        DataSendS2CPayload payload = new DataSendS2CPayload("home", HawDataManager.homes(player.getUuid().toString()));
+        ServerPlayNetworking.send(player, payload);
+    }
+
+    private static void updateWarp(MinecraftServer server) {
+        server.getPlayerManager().getPlayerList().forEach(player -> {
+            DataSendS2CPayload payload = new DataSendS2CPayload("warp", HawDataManager.warps());
+            ServerPlayNetworking.send(player, payload);
+        });
     }
 }

@@ -11,6 +11,9 @@
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
+    "client" : [
+      "com.example.haw.client.HomeAndWarpClient"
+    ],
     "main": [
       "com.example.haw.HomeAndWarp"
     ]
