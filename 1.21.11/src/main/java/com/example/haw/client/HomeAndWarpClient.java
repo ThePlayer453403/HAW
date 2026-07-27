@@ -44,8 +44,8 @@ public class HomeAndWarpClient implements ClientModInitializer {
             }
         }));
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-            DataRequestC2SPayload payloadWarp = new DataRequestC2SPayload("warp output");
-            DataRequestC2SPayload payloadHome = new DataRequestC2SPayload("home output");
+            DataRequestC2SPayload payloadWarp = new DataRequestC2SPayload("warp");
+            DataRequestC2SPayload payloadHome = new DataRequestC2SPayload("home");
             ClientPlayNetworking.send(payloadWarp);
             ClientPlayNetworking.send(payloadHome);
         });
