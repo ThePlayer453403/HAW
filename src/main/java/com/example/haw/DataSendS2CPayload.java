@@ -1,23 +1,23 @@
 package com.example.haw;
 
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public record DataSendS2CPayload(String type, Map<String, TeleportPoint> data) implements CustomPayload {
-    public static final Identifier DATA_SEND_PAYLOAD_ID = Identifier.of("haw", "data_send");
-    public static final CustomPayload.Id<DataSendS2CPayload> ID = new CustomPayload.Id<>(DATA_SEND_PAYLOAD_ID);
+public record DataSendS2CPayload(String pointType, Map<String, TeleportPoint> data) implements CustomPacketPayload {
+    public static final Identifier DATA_SEND_PAYLOAD_ID = Identifier.fromNamespaceAndPath("haw", "data_send");
+    public static final Type<DataSendS2CPayload> ID = new CustomPacketPayload.Type<>(DATA_SEND_PAYLOAD_ID);
 
-    public static final PacketCodec<PacketByteBuf, DataSendS2CPayload> CODEC =
-            PacketCodec.of(
+    public static final StreamCodec<FriendlyByteBuf, DataSendS2CPayload> CODEC =
+            StreamCodec.of(
                     // ========== 写入方法 ==========
-                    (value, buf) -> {
-                        // 先写入 type
-                        buf.writeString(value.type() != null ? value.type() : "");
+                    (buf, value) -> {
+                        // 先写入 payloadType
+                        buf.writeUtf(value.pointType() != null ? value.pointType() : "");
 
                         // 再写入 Map
                         Map<String, TeleportPoint> map = value.data();
@@ -25,26 +25,26 @@ public record DataSendS2CPayload(String type, Map<String, TeleportPoint> data) i
 
                         map.forEach((key, point) -> {
                             // 写入键（String）
-                            buf.writeString(key);
+                            buf.writeUtf(key);
 
                             // 写入 TeleportPoint 所有字段
-                            buf.writeString(point.name != null ? point.name : "");
-                            buf.writeString(point.note != null ? point.note : "");
-                            buf.writeString(point.world != null ? point.world : "");
+                            buf.writeUtf(point.name != null ? point.name : "");
+                            buf.writeUtf(point.note != null ? point.note : "");
+                            buf.writeUtf(point.world != null ? point.world : "");
                             buf.writeDouble(point.x);
                             buf.writeDouble(point.y);
                             buf.writeDouble(point.z);
                             buf.writeFloat(point.yaw);
                             buf.writeFloat(point.pitch);
                             buf.writeLong(point.createdAt);
-                            buf.writeString(point.owner != null ? point.owner : "");
+                            buf.writeUtf(point.owner != null ? point.owner : "");
                         });
                     },
 
                     // ========== 读取方法 ==========
                     buf -> {
-                        // 先读取 type
-                        String type = buf.readString();
+                        // 先读取 payloadType
+                        String payloadType = buf.readUtf();
 
                         // 再读取 Map
                         int size = buf.readVarInt();  // 读取Map大小
@@ -52,30 +52,30 @@ public record DataSendS2CPayload(String type, Map<String, TeleportPoint> data) i
 
                         for (int i = 0; i < size; i++) {
                             // 读取键
-                            String key = buf.readString();
+                            String key = buf.readUtf();
 
                             // 读取 TeleportPoint 所有字段
                             TeleportPoint point = new TeleportPoint();
-                            point.name = buf.readString();
-                            point.note = buf.readString();
-                            point.world = buf.readString();
+                            point.name = buf.readUtf();
+                            point.note = buf.readUtf();
+                            point.world = buf.readUtf();
                             point.x = buf.readDouble();
                             point.y = buf.readDouble();
                             point.z = buf.readDouble();
                             point.yaw = buf.readFloat();
                             point.pitch = buf.readFloat();
                             point.createdAt = buf.readLong();
-                            point.owner = buf.readString();
+                            point.owner = buf.readUtf();
 
                             map.put(key, point);
                         }
 
-                        return new DataSendS2CPayload(type, map);  // 传入 type 和 map
+                        return new DataSendS2CPayload(payloadType, map);  // 传入 payloadType 和 map
                     }
             );
 
     @Override
-    public CustomPayload.Id<? extends CustomPayload> getId() {
+    public Type<? extends CustomPacketPayload> type() {
         return ID;
     }
 }

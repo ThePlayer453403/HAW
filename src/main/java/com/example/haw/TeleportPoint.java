@@ -1,8 +1,8 @@
 package com.example.haw;
 
 import com.google.gson.annotations.SerializedName;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 
 public final class TeleportPoint {
     public String name;
@@ -22,15 +22,15 @@ public final class TeleportPoint {
     public TeleportPoint() {
     }
 
-    public TeleportPoint(String name, String note, ServerPlayerEntity player, String owner, ServerWorld world) {
+    public TeleportPoint(String name, String note, ServerPlayer player, String owner, ServerLevel world) {
         this.name = name;
         this.note = note == null ? "" : note;
-        this.world = world.getRegistryKey().getValue().toString();
+        this.world = world.dimension().registryKey().toString();
         this.x = player.getX();
         this.y = player.getY();
         this.z = player.getZ();
-        this.yaw = player.getYaw(1.0F);
-        this.pitch = player.getPitch(1.0F);
+        this.yaw = player.getYRot(1.0F);
+        this.pitch = player.getXRot(1.0F);
         this.createdAt = System.currentTimeMillis();
         this.owner = owner;
     }

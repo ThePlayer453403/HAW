@@ -4,14 +4,14 @@ import com.example.haw.DataSendS2CPayload;
 import com.example.haw.TeleportPoint;
 import com.mojang.brigadier.CommandDispatcher;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.command.CommandRegistryAccess;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.network.chat.Component;
 
 import java.util.Map;
 
@@ -24,13 +24,13 @@ public class HomeAndWarpClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(DataSendS2CPayload.ID, ((payload, context) -> {
             Map<String, TeleportPoint> data = payload.data();
 
-            if (payload.type().contains("warp")) {
+            if (payload.pointType().contains("warp")) {
                 warp = payload.data();
-            } else if (payload.type().contains("home")) {
+            } else if (payload.pointType().contains("home")) {
                 home = payload.data();
             }
-            
-            if (payload.type().contains("output")) {
+
+            if (payload.pointType().contains("output")) {
                 data.forEach((key, point) -> {
                     sendMessage("Received teleport point: " + key);
                     sendMessage("  Name: " + point.name);
@@ -50,21 +50,21 @@ public class HomeAndWarpClient implements ClientModInitializer {
             ClientPlayNetworking.send(payloadHome);
         });
     }
-    
+
     public static void sendMessage(String message) {
-        if (MinecraftClient.getInstance().player != null) {
-            MinecraftClient.getInstance().player.sendMessage(Text.literal(message), false);
+        if (Minecraft.getInstance().player != null) {
+            Minecraft.getInstance().player.sendOverlayMessage(Component.literal(message));
         }
     }
 
-    public static void registerChatCommand(CommandDispatcher<FabricClientCommandSource> dispatcher, CommandRegistryAccess ignoredRegistryAccess) {
-        dispatcher.register(ClientCommandManager.literal("haw-client")
-                .then(ClientCommandManager.literal("warp").executes((context -> {
+    public static void registerChatCommand(CommandDispatcher<FabricClientCommandSource> dispatcher, CommandBuildContext ignoredRegistryAccess) {
+        dispatcher.register(ClientCommands.literal("haw-client")
+                .then(ClientCommands.literal("warp").executes((context -> {
                     DataRequestC2SPayload payload = new DataRequestC2SPayload("warp output");
                     ClientPlayNetworking.send(payload);
                     return 1;
                 })))
-                .then(ClientCommandManager.literal("home").executes(context -> {
+                .then(ClientCommands.literal("home").executes(context -> {
                     DataRequestC2SPayload payload = new DataRequestC2SPayload("home output");
                     ClientPlayNetworking.send(payload);
                     return 1;

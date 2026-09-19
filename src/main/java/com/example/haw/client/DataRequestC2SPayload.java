@@ -1,17 +1,22 @@
 package com.example.haw.client;
 
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import org.jspecify.annotations.NonNull;
 
+public record DataRequestC2SPayload(String pointType) implements CustomPacketPayload {
+    public static final Identifier DATA_REQUEST_PAYLOAD_ID = Identifier.fromNamespaceAndPath("haw", "data_request");
+    public static final Type<DataRequestC2SPayload> ID = new CustomPacketPayload.Type<>(DATA_REQUEST_PAYLOAD_ID);
 
-public record DataRequestC2SPayload(String type) implements CustomPayload {
-    public static final Identifier DATA_REQUEST_PAYLOAD_ID = Identifier.of("haw", "data_request");
-    public static final Id<DataRequestC2SPayload> ID = new CustomPayload.Id<>(DATA_REQUEST_PAYLOAD_ID);
-    public static final PacketCodec<PacketByteBuf, DataRequestC2SPayload> CODEC = PacketCodec.of((value, buf) -> buf.writeString(value.type), buf -> new DataRequestC2SPayload(buf.readString()));
+    public static final StreamCodec<FriendlyByteBuf, DataRequestC2SPayload> CODEC = StreamCodec.of(
+            (buf, value) -> buf.writeUtf(value.pointType()),
+            buf -> new DataRequestC2SPayload(buf.readUtf())
+    );
+
     @Override
-    public Id<? extends CustomPayload> getId() {
+    public @NonNull Type<? extends CustomPacketPayload> type() {
         return ID;
     }
 }

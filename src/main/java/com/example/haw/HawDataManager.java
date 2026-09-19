@@ -5,8 +5,8 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.WorldSavePath;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.Reader;
 import java.io.Writer;
@@ -39,7 +39,7 @@ public final class HawDataManager {
         ServerLifecycleEvents.SERVER_STARTED.register(new ServerLifecycleEvents.ServerStarted() {
             @Override
             public void onServerStarted(MinecraftServer server) {
-                dataDir = server.getSavePath(WorldSavePath.ROOT).resolve("haw");
+                dataDir = server.getWorldPath(LevelResource.ROOT).resolve("haw");
                 loadAll();
             }
         });
@@ -102,9 +102,9 @@ public final class HawDataManager {
         write("warps.json", warps, WARPS_TYPE);
     }
 
-    public static synchronized ServerWorld findWorld(MinecraftServer server, String id) {
-        for (ServerWorld world : server.getWorlds()) {
-            if (world.getRegistryKey().getValue().toString().equals(id)) {
+    public static synchronized ServerLevel findWorld(MinecraftServer server, String id) {
+        for (ServerLevel world : server.getAllLevels()) {
+            if (world.dimension().registryKey().toString().equals(id)) {
                 return world;
             }
         }
