@@ -403,23 +403,6 @@ public class HomeAndWarp implements ModInitializer {
         return source.permissions().hasPermission(Permissions.COMMANDS_ADMIN) || player.permissions().hasPermission(Permissions.COMMANDS_ADMIN);
     }
 
-//    private static boolean hasPermission(Object target, int level) {
-//        for (java.lang.reflect.Method method : target.getClass().getMethods()) {
-//            if (method.getParameterTypes().length == 1
-//                    && method.getParameterTypes()[0] == int.class
-//                    && (method.getReturnType() == boolean.class || method.getReturnType() == Boolean.class)) {
-//                try {
-//                    Object result = method.invoke(target, Integer.valueOf(level));
-//                    if (Boolean.TRUE.equals(result)) {
-//                        return true;
-//                    }
-//                } catch (Exception ignored) {
-//                }
-//            }
-//        }
-//        return false;
-//    }
-
     private static CompletableFuture<Suggestions> suggestHomeNames(CommandContext<CommandSourceStack> ctx, SuggestionsBuilder builder) throws CommandSyntaxException {
         return suggestNames(HawDataManager.homes(ctx.getSource().getPlayerOrException().getUUID().toString()), builder);
     }
