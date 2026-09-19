@@ -1,210 +1,53 @@
 plugins {
-	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'maven-publish'
 }
 
-ext.hawVersions = [
-	mc116: [
-		range: '1.16-1.16.5',
-		minecraftVersion: '1.16.5',
-		minecraftDependency: '>=1.16 <=1.16.5',
-		yarnMappings: '1.16.5+build.10',
-		loaderVersion: '0.14.25',
-		fabricApiVersion: '0.42.0+1.16',
-		javaRelease: 8
-	],
-	mc117: [
-		range: '1.17-1.17.1',
-		minecraftVersion: '1.17.1',
-		minecraftDependency: '>=1.17 <=1.17.1',
-		yarnMappings: '1.17.1+build.65',
-		loaderVersion: '0.14.25',
-		fabricApiVersion: '0.46.1+1.17',
-		javaRelease: 17
-	],
-	mc118: [
-		range: '1.18-1.18.2',
-		minecraftVersion: '1.18.2',
-		minecraftDependency: '>=1.18 <=1.18.2',
-		yarnMappings: '1.18.2+build.4',
-		loaderVersion: '0.14.25',
-		fabricApiVersion: '0.77.0+1.18.2',
-		javaRelease: 17
-	],
-	mc119_1192: [
-		range: '1.19-1.19.2',
-		minecraftVersion: '1.19.2',
-		minecraftDependency: '>=1.19 <=1.19.2',
-		yarnMappings: '1.19.2+build.28',
-		loaderVersion: '0.14.25',
-		fabricApiVersion: '0.77.0+1.19.2',
-		javaRelease: 17
-	],
-	mc1193_1194: [
-		range: '1.19.3-1.19.4',
-		minecraftVersion: '1.19.4',
-		minecraftDependency: '>=1.19.3 <=1.19.4',
-		yarnMappings: '1.19.4+build.2',
-		loaderVersion: '0.14.25',
-		fabricApiVersion: '0.87.2+1.19.4',
-		javaRelease: 17
-	],
-	mc120_1201: [
-		range: '1.20-1.20.1',
-		minecraftVersion: '1.20.1',
-		minecraftDependency: '>=1.20 <=1.20.1',
-		yarnMappings: '1.20.1+build.10',
-		loaderVersion: '0.15.11',
-		fabricApiVersion: '0.92.6+1.20.1',
-		javaRelease: 17
-	],
-	mc1202_1204: [
-		range: '1.20.2-1.20.4',
-		minecraftVersion: '1.20.4',
-		minecraftDependency: '>=1.20.2 <=1.20.4',
-		yarnMappings: '1.20.4+build.3',
-		loaderVersion: '0.15.11',
-		fabricApiVersion: '0.97.3+1.20.4',
-		javaRelease: 17
-	],
-	mc1205_1206: [
-		range: '1.20.5-1.20.6',
-		minecraftVersion: '1.20.6',
-		minecraftDependency: '>=1.20.5 <=1.20.6',
-		yarnMappings: '1.20.6+build.3',
-		loaderVersion: '0.15.11',
-		fabricApiVersion: '0.100.8+1.20.6',
-		javaRelease: 21
-	],
-	mc121_1211: [
-		range: '1.21-1.21.1',
-		minecraftVersion: '1.21.1',
-		minecraftDependency: '>=1.21 <=1.21.1',
-		yarnMappings: '1.21.1+build.3',
-		loaderVersion: '0.16.14',
-		fabricApiVersion: '0.116.6+1.21.1',
-		javaRelease: 21
-	],
-	mc1212_1214: [
-		range: '1.21.2-1.21.4',
-		minecraftVersion: '1.21.4',
-		minecraftDependency: '>=1.21.2 <=1.21.4',
-		yarnMappings: '1.21.4+build.8',
-		loaderVersion: '0.16.14',
-		fabricApiVersion: '0.119.4+1.21.4',
-		javaRelease: 21
-	],
-	mc1215_1218: [
-		range: '1.21.5-1.21.8',
-		minecraftVersion: '1.21.5',
-		minecraftDependency: '>=1.21.5 <=1.21.8',
-		yarnMappings: '1.21.5+build.1',
-		loaderVersion: '0.16.14',
-		fabricApiVersion: '0.128.1+1.21.5',
-		javaRelease: 21
-	],
-	mc1219_12110: [
-		range: '1.21.9-1.21.10',
-		minecraftVersion: '1.21.10',
-		minecraftDependency: '>=1.21.9 <=1.21.10',
-		yarnMappings: '1.21.10+build.2',
-		loaderVersion: '0.16.14',
-		fabricApiVersion: '0.138.4+1.21.10',
-		javaRelease: 21
-	],
-	mc12111: [
-		range: '1.21.11',
-		minecraftVersion: '1.21.11',
-		minecraftDependency: '1.21.11',
-		yarnMappings: '1.21.11+build.6',
-		loaderVersion: '0.19.3',
-		fabricApiVersion: '0.141.4+1.21.11',
-		javaRelease: 21
-	]
-]
+version = project.mod_version
+group = project.maven_group
 
-subprojects {
-	def cfg = rootProject.ext.hawVersions[project.name]
-	if (cfg == null) {
-		throw new GradleException("Missing HAW version config for ${project.name}")
-	}
+base { archivesName = project.archives_base_name }
 
-	apply plugin: 'net.fabricmc.fabric-loom-remap'
-	apply plugin: 'maven-publish'
+repositories {
+	maven { url = 'https://maven.fabricmc.net/' }
+	mavenCentral()
+	maven { url "https://maven.shedaniel.me/" }
+	maven { url "https://maven.terraformersmc.com/releases/" }
+	flatDir {dir "lib"}
+}
 
-	version = "${rootProject.mod_version}-${cfg.range}-fabric"
-	group = rootProject.maven_group
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
 
-	base {
-		archivesName = rootProject.archives_base_name
-	}
+processResources {
+	inputs.property "version", project.version
+	inputs.property "loader_version", project.loader_version
+	inputs.property "minecraft_dependency", project.minecraft_dependency
+	inputs.property "java_version", project.java_version
 
-	repositories {
-		mavenCentral()
-	}
-
-	loom {
-		mods {
-			"haw" {
-				sourceSet sourceSets.main
-			}
-		}
-	}
-
-	dependencies {
-		minecraft "com.mojang:minecraft:${cfg.minecraftVersion}"
-		mappings "net.fabricmc:yarn:${cfg.yarnMappings}:v2"
-		modImplementation "net.fabricmc:fabric-loader:${cfg.loaderVersion}"
-		modImplementation "net.fabricmc.fabric-api:fabric-api:${cfg.fabricApiVersion}"
-	}
-
-	processResources {
-		inputs.property "version", rootProject.mod_version
-		inputs.property "loader_version", cfg.loaderVersion
-		inputs.property "minecraft_dependency", cfg.minecraftDependency
-		inputs.property "java_version", cfg.javaRelease
-
-		filesMatching("fabric.mod.json") {
-			expand inputs.properties
-		}
-	}
-
-	tasks.withType(JavaCompile).configureEach {
-		options.encoding = 'UTF-8'
-		options.release = cfg.javaRelease
-	}
-
-	java {
-		withSourcesJar()
-		sourceCompatibility = JavaVersion.toVersion(cfg.javaRelease)
-		targetCompatibility = JavaVersion.toVersion(cfg.javaRelease)
-	}
-
-	jar {
-		inputs.property "archivesName", project.base.archivesName
-
-		from(rootProject.file("LICENSE")) {
-			rename { "${it}_${inputs.properties.archivesName}" }
-		}
-	}
-
-	publishing {
-		publications {
-			create("mavenJava", MavenPublication) {
-				artifactId = "${rootProject.archives_base_name}-${cfg.range}-fabric"
-				from components.java
-			}
-		}
+	filesMatching("fabric.mod.json") {
+		expand "version": project.version,
+				"loader_version": project.loader_version,
+				"minecraft_dependency": project.minecraft_dependency,
+				"java_version": project.java_version
 	}
 }
 
-tasks.register("build") {
-	group = "build"
-	description = "Builds all HAW Fabric compatibility jars."
-	dependsOn subprojects.collect { it.tasks.named("build") }
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+	it.options.encoding = 'UTF-8'
 }
 
-tasks.register("buildAll") {
-	group = "build"
-	description = "Alias for build."
-	dependsOn tasks.named("build")
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+	from('LICENSE') { rename { "${it}_${project.archives_base_name}" } }
 }
