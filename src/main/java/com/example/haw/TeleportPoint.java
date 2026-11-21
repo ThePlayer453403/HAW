@@ -25,7 +25,7 @@ public final class TeleportPoint {
     public TeleportPoint(String name, String note, ServerPlayer player, String owner, ServerLevel world) {
         this.name = name;
         this.note = note == null ? "" : note;
-        this.world = world.dimension().registryKey().toString();
+        this.world = world.dimension().identifier().toString();
         this.x = player.getX();
         this.y = player.getY();
         this.z = player.getZ();
