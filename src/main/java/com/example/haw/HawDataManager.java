@@ -104,7 +104,7 @@ public final class HawDataManager {
 
     public static synchronized ServerLevel findWorld(MinecraftServer server, String id) {
         for (ServerLevel world : server.getAllLevels()) {
-            if (world.dimension().registryKey().toString().equals(id)) {
+            if (world.dimension().identifier().toString().equals(id)) {
                 return world;
             }
         }
